@@ -50,3 +50,7 @@ Every completed render now also saves a **1280×720 JPG thumbnail** featuring th
 ## Stronger neon finishing effects
 
 The ZIV watermark now has a stronger white/purple light bloom plus an offset dark shadow. The thin center-photo border uses a bright white core with two blurred glow layers, applied before the artwork is pasted to preserve sharpness. Left/right wave contours have brighter wide and tight glow, but their current edge clipping and their corner taper remain in place. The live browser preview uses corresponding CSS/canvas effects. The thumbnail continues to omit the watermark and waveform, but retains the illuminated image border.
+
+## Video color adjustments
+
+The sidebar has Saturation, Brightness, and Contrast sliders from 0% to 200% (100% is unchanged), plus a Reset color adjustments button. Their values apply immediately to the entire browser video preview, including image, moving background, glow, watermark, waves and tint overlay. During MP4 export, Pillow applies the same operations in order: saturation, contrast, brightness, after composing the video frame and overlay. The clean JPG thumbnail also receives identical adjustments. The settings are submitted with each render job; older exports remain unchanged. Existing auto-sync scripts are untouched.
