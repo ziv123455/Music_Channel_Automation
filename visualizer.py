@@ -234,6 +234,17 @@ def _apply_color_overlay(frame, color, opacity):
     return Image.blend(frame, Image.new("RGB", frame.size, rgb), opacity / 100.0)
 
 
+def _grade_frame(frame, saturation=1.0, brightness=1.0, contrast=1.0):
+    """Apply video-wide color grading after tint and all visual effects."""
+    if saturation != 1.0:
+        frame = ImageEnhance.Color(frame).enhance(saturation)
+    if contrast != 1.0:
+        frame = ImageEnhance.Contrast(frame).enhance(contrast)
+    if brightness != 1.0:
+        frame = ImageEnhance.Brightness(frame).enhance(brightness)
+    return frame
+
+
 def _ziv_watermark():
     """Create ZIV logo with brighter illuminated lettering and drop shadow."""
     if not ZIV_LOGO.exists():
@@ -271,11 +282,12 @@ def _paint_ziv(frame, watermark):
     frame.paste(watermark, (x, y), watermark)
 
 
-def _create_thumbnail(background, artwork, overlay_color, overlay_opacity, path):
+def _create_thumbnail(background, artwork, overlay_color, overlay_opacity, path, saturation=1.0, brightness=1.0, contrast=1.0):
     """Still cover matching the video composition, minus logo and waves."""
     thumbnail = _drifting_background(background, 0)
     _paint_cover(thumbnail, artwork, 0, {})
     thumbnail = _apply_color_overlay(thumbnail, overlay_color, overlay_opacity)
+    thumbnail = _grade_frame(thumbnail, saturation, brightness, contrast)
     thumbnail.save(path, format="JPEG", quality=95, subsampling=0, optimize=True)
 
 
@@ -287,7 +299,8 @@ def _make_bundle(output_mp4, thumbnail_jpg, target_zip):
 
 
 def _render(job_id, sound, image, title, color, sensitivity, crop,
-            overlay_color="#000000", overlay_opacity=0.0):
+            overlay_color="#000000", overlay_opacity=0.0,
+            saturation=1.0, brightness=1.0, contrast=1.0):
     job = JOBS[job_id]
     output = OUTPUTS / (job_id + ".mp4")
     thumbnail_path = OUTPUTS / (job_id + "-thumbnail.jpg")
@@ -297,7 +310,8 @@ def _render(job_id, sound, image, title, color, sensitivity, crop,
         levels = _decode_levels(sound)
         base, cover = _background(image, color, crop)
         # The still uses the same crop, background and tint as the export.
-        _create_thumbnail(base, cover, overlay_color, overlay_opacity, thumbnail_path)
+        _create_thumbnail(base, cover, overlay_color, overlay_opacity, thumbnail_path,
+                          saturation, brightness, contrast)
         watermark = _ziv_watermark()
         resized_cache = {}
         frames = len(levels)
@@ -321,6 +335,7 @@ def _render(job_id, sound, image, title, color, sensitivity, crop,
             _draw_reactive_border(frame, rect, color, previous, kick, sensitivity, index)
             _paint_ziv(frame, watermark)
             frame = _apply_color_overlay(frame, overlay_color, overlay_opacity)
+            frame = _grade_frame(frame, saturation, brightness, contrast)
             try:
                 process.stdin.write(frame.tobytes())
             except BrokenPipeError as exc:
@@ -378,6 +393,12 @@ def create_visualizer():
         overlay_opacity = float(request.form.get("overlay_opacity", 0))
         if not math.isfinite(overlay_opacity) or not 0 <= overlay_opacity <= 100:
             raise ValueError("Overlay opacity must be between 0 and 100.")
+        saturation = float(request.form.get("saturation", 1.0))
+        brightness = float(request.form.get("brightness", 1.0))
+        contrast = float(request.form.get("contrast", 1.0))
+        if not all(math.isfinite(v) and 0.0 <= v <= 2.0
+                   for v in (saturation, brightness, contrast)):
+            raise ValueError("Saturation, brightness and contrast must be between 0% and 200%.")
         crop_x = float(request.form.get("crop_x", 0))
         crop_y = float(request.form.get("crop_y", 0))
         crop_size = float(request.form.get("crop_size", 1))
@@ -409,7 +430,8 @@ def create_visualizer():
         def work():
             try:
                 _render(job_id, sound_path, image_path, job["title"], color, sensitivity,
-                        (crop_x, crop_y, crop_size), overlay_color, overlay_opacity)
+                        (crop_x, crop_y, crop_size), overlay_color, overlay_opacity,
+                        saturation, brightness, contrast)
             finally:
                 LOCK.release()
 
