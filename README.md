@@ -54,3 +54,7 @@ The ZIV watermark now has a stronger white/purple light bloom plus an offset dar
 ## Video color adjustments
 
 The sidebar has Saturation, Brightness, and Contrast sliders from 0% to 200% (100% is unchanged), plus a Reset color adjustments button. Their values apply immediately to the entire browser video preview, including image, moving background, glow, watermark, waves and tint overlay. During MP4 export, Pillow applies the same operations in order: saturation, contrast, brightness, after composing the video frame and overlay. The clean JPG thumbnail also receives identical adjustments. The settings are submitted with each render job; older exports remain unchanged. Existing auto-sync scripts are untouched.
+
+## Compact no-scroll desktop layout
+
+The dashboard now places upload/export, visual settings, and video preview side-by-side in three compact columns on standard desktop screens. The square crop editor opens as a floating panel over the preview when **Adjust crop** is clicked, so it no longer pushes the other controls down the page; **Done** closes it. On narrower browser windows the layout stacks responsively for usability. The existing file upload, rendering, grading, tint, waveform and ZIP download IDs and behavior are retained. Auto-sync remains unchanged.
