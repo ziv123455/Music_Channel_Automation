@@ -32,6 +32,11 @@ button:disabled{opacity:.5;cursor:wait}
 #individualDownloads{display:none;text-align:center;gap:12px;margin-top:12px}
 #individualDownloads a{color:#d9c1ff;text-decoration:underline;font-size:13px}
 #msg{min-height:24px;font-size:13px}small{color:#aba6be}
+.grading{margin-top:18px;padding:15px;border:1px solid #524e67;border-radius:12px;background:#171621}
+.grading h3{margin:0 0 8px;font-size:15px}
+.grading label{margin:12px 0 6px}
+.grading input[type=range]{width:100%}
+#resetGrade{width:auto;margin-top:14px;padding:9px 13px;font-size:12px;background:#343047;color:#f2ebf8;border:1px solid #6a607a}
 @media(max-width:850px){.grid{grid-template-columns:1fr}main{padding:15px;margin:10px auto}}
 </style></head><body>
 <main><h1>Music Visualizer Studio</h1><p>Upload a song and a picture. Generate a YouTube video with a square cover, blurred backdrop and animated audio-reactive spikes. Nothing else.</p>
@@ -53,6 +58,17 @@ button:disabled{opacity:.5;cursor:wait}
 <label for="overlayColor">Video tint overlay color</label><input id="overlayColor" type="color" value="#000000">
 <label for="overlayOpacity">Overlay opacity: <span id="overlayOpacityValue">0%</span></label><input id="overlayOpacity" type="range" min="0" max="100" step="1" value="0">
 <p><small>0% = original colors. Increase opacity to tint the entire video, including the image and sound waves.</small></p>
+<div class="grading">
+<h3>Video color adjustments</h3>
+<p><small>Adjust the entire video, including the background, cover, waves and ZIV logo. Changes appear in the preview and the exported thumbnail.</small></p>
+<label for="saturation">Saturation: <span id="saturationValue">100%</span></label>
+<input id="saturation" type="range" min="0" max="200" step="1" value="100">
+<label for="brightness">Brightness: <span id="brightnessValue">100%</span></label>
+<input id="brightness" type="range" min="0" max="200" step="1" value="100">
+<label for="contrast">Contrast: <span id="contrastValue">100%</span></label>
+<input id="contrast" type="range" min="0" max="200" step="1" value="100">
+<button type="button" id="resetGrade">Reset color adjustments</button>
+</div>
 <button id="create" type="submit">Create MP4 Visualizer</button>
 <progress id="progress" max="100" value="0"></progress><p id="msg" role="status">Ready to create your video.</p>
 <a id="download" href="#" download>Download video + thumbnail (.zip)</a>
@@ -221,6 +237,26 @@ $('image').addEventListener('change',()=>{
 $('audio').addEventListener('change',()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);const f=$('audio').files[0];if(!f)return;audioUrl=URL.createObjectURL(f);$('player').src=audioUrl;$('player').style.display='block';});
 $('color').addEventListener('input',()=>{spikes();});
 $('sensitivity').addEventListener('input',()=>{$('value').textContent=Number($('sensitivity').value).toFixed(1)+'x';spikes();});
+function updateVideoGrade(){
+ const saturation=Number($('saturation').value);
+ const brightness=Number($('brightness').value);
+ const contrast=Number($('contrast').value);
+ for(const [id,value] of [['saturationValue',saturation],['brightnessValue',brightness],['contrastValue',contrast]]){
+   $(id).textContent=value+'%';
+ }
+ // Apply to the whole composited preview, including tint and watermark.
+ // CSS runs filters right-to-left: saturation, contrast, then brightness.
+ document.querySelector('.stage').style.filter=
+   'brightness('+brightness/100+') contrast('+contrast/100+') saturate('+saturation/100+')';
+}
+for(const id of ['saturation','brightness','contrast']){
+ $(id).addEventListener('input',updateVideoGrade);
+}
+$('resetGrade').addEventListener('click',()=>{
+ for(const id of ['saturation','brightness','contrast'])$(id).value='100';
+ updateVideoGrade();
+});
+updateVideoGrade();
 function updateOverlayPreview(){
  const color=$('overlayColor').value;
  const opacity=Number($('overlayOpacity').value);
@@ -236,6 +272,9 @@ e.preventDefault();const btn=$('create'),p=$('progress'),msg=$('msg'),link=$('do
 try{
 const d=new FormData();d.append('audio',$('audio').files[0]);d.append('image',$('image').files[0]);d.append('title',$('title').value);d.append('color',$('color').value);d.append('sensitivity',$('sensitivity').value);
 d.append('overlay_color',$('overlayColor').value);d.append('overlay_opacity',$('overlayOpacity').value);
+for(const id of ['saturation','brightness','contrast']){
+ d.append(id,String(Number($(id).value)/100));
+}
 if(!crop.source)throw Error('Select a picture and let it load first.');
 d.append('crop_x',String(crop.x/crop.source.naturalWidth));
 d.append('crop_y',String(crop.y/crop.source.naturalHeight));
